@@ -1,0 +1,64 @@
+.choose-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.choose-row .button {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tier-sync {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+body,
+button,
+input,
+select,
+.brand span,
+.save-state,
+.drop-zone small,
+.empty-list,
+.file-item strong,
+.file-item span,
+.output-settings label,
+.tokens button,
+.toolbar p,
+.switch,
+.tier-size,
+.hint,
+.fields label,
+.zoom-row,
+.status {
+  font-size: 12px;
+}
+
+.brand h1,
+.toolbar h2 {
+  font-size: 18px;
+}
+
+.brand-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#versionLabel,
+#authorLabel {
+  color: #59636f;
+  font-weight: 600;
+}

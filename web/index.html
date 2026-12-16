@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>自动切图分辨率调整工具 v1.0.1</title>
+  <link rel="icon" href="/icons/icon_32.png"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/overrides.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="/icons/icon_64.png" alt=""><div><h1>自动切图</h1><div class="brand-meta"><span>分辨率调整工具</span><span id="versionLabel">v1.0.1</span><span id="authorLabel">by_catxuan</span></div></div></div>
+    <div class="top-actions"><span id="saveState" class="save-state">设置自动保存</span><button type="button" class="button primary" id="exportBtn">导出全部</button></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <section><div class="section-title"><span>输入图片</span><span class="count" id="fileCount">0</span></div>
+        <button type="button" id="dropZone" class="drop-zone"><span class="drop-icon">＋</span><strong>拖入单图或多图</strong><small>PNG · JPG · WebP · BMP · TIFF</small></button>
+        <div class="choose-row"><button type="button" class="button full" id="chooseBtn">选择图片</button><button type="button" class="button full" id="chooseFolderBtn">选择文件夹</button></div><div id="fileList" class="file-list"><div class="empty-list">尚未添加图片</div></div>
+      </section>
+      <section class="output-settings"><div class="section-title">输出设置</div>
+        <label>新建文件夹<input id="folder" value="切图输出"></label>
+        <label>命名模板<input id="template" value="{name}_{size}"></label>
+        <div class="tokens"><button type="button" data-token="{name}">{name}</button><button type="button" data-token="{size}">{size}</button><button type="button" data-token="{width}">{width}</button><button type="button" data-token="{height}">{height}</button></div>
+        <label>输出格式<select id="format"><option value="png">PNG（透明）</option><option value="webp">WebP</option><option value="jpg">JPG（白底）</option></select></label>
+      </section>
+    </aside>
+    <main class="main">
+      <div class="toolbar"><div><h2>输出档位</h2><p>每个格子对应一个输出规格</p></div><div class="toolbar-actions"><label class="switch"><input type="checkbox" id="sync" checked><span></span>同步操作</label><button type="button" class="button" id="addTier">＋ 添加档位</button></div></div>
+      <div id="tiers" class="tier-grid"></div>
+    </main>
+  </div>
+  <div id="status" class="status">等待添加图片</div>
+  <template id="tierTemplate"><article class="tier-card"><div class="card-head"><div><strong class="tier-name"></strong><span class="tier-size"></span></div><div class="card-actions"><label class="tier-sync"><input type="checkbox" checked>参与同步</label><button class="icon-button remove" title="删除档位">×</button></div></div>
+    <canvas width="640" height="460"></canvas><div class="hint">拖动移动 · 滚轮缩放</div>
+    <div class="fields"><label>宽<input class="width" type="number" min="1"></label><span>×</span><label>高<input class="height" type="number" min="1"></label><label>边距<input class="margin" type="number" min="0"></label></div>
+    <div class="zoom-row"><span>缩放</span><input class="zoom" type="range" min="5" max="400" value="100"><output>100%</output><button class="reset">复位</button></div></article></template>
+  <script src="/app.js"></script>
+</body></html>
