@@ -3,7 +3,7 @@
   "id": "resize",
   "exeName": "自动切图分辨率调整工具.exe",
   "displayName": "自动切图分辨率调整工具",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "icon": "assets/app.ico",
   "entry": "launcher.pyw",
   "versionFile": "product_info.py",

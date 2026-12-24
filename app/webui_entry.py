@@ -39,7 +39,18 @@ def configure_webview() -> None:
 
 class Api:
     def __init__(self) -> None:
-        self.files: list[Path] = []
+        self._files: dict[int, Path] = {}
+        self._next_index = 0
+        self._files_lock = threading.Lock()
+
+    def remove_file(self, index: int) -> bool:
+        with self._files_lock:
+            self._files.pop(index, None)
+        return True
+
+    def source_path(self, index: int) -> Path | None:
+        with self._files_lock:
+            return self._files.get(index)
 
     def choose_images(self):
         result = webview.windows[0].create_file_dialog(
@@ -64,22 +75,27 @@ class Api:
                 candidates.extend(item for item in path.rglob("*") if item.is_file())
             else:
                 candidates.append(path)
-        for path in candidates:
-            if path.is_file() and path.suffix.lower() in supported and path not in self.files:
+        with self._files_lock:
+            for path in candidates:
+                if path.suffix.lower() not in supported or path in self._files.values() or not path.is_file():
+                    continue
                 try:
                     with Image.open(path) as image:
                         width, height = image.size
-                    self.files.append(path)
-                    added.append({"index": len(self.files) - 1, "name": path.name, "path": str(path),
-                                  "width": width, "height": height, "url": f"/source/{len(self.files) - 1}"})
                 except OSError:
-                    pass
+                    continue
+                index = self._next_index
+                self._next_index += 1
+                self._files[index] = path
+                added.append({"index": index, "name": path.name, "path": str(path),
+                              "width": width, "height": height, "url": f"/source/{index}"})
         return added
 
     def export_all(self, payload):
         try:
-            indices = payload.get("indices", list(range(len(self.files))))
-            paths = [self.files[int(i)] for i in indices]
+            with self._files_lock:
+                indices = payload.get("indices", self._files)
+                paths = [self._files[int(i)] for i in indices]
             tier_fields = {"width", "height", "margin", "zoom", "offset_x", "offset_y"}
             tiers = [TierSettings(**{key: value for key, value in tier.items() if key in tier_fields})
                      for tier in payload["tiers"]]
@@ -122,9 +138,10 @@ def make_app(session_id: str, ready: threading.Event, api: Api) -> Flask:
 
     @app.get("/source/<int:index>")
     def source_image(index: int):
-        if index < 0 or index >= len(api.files):
+        path = api.source_path(index)
+        if path is None:
             abort(404)
-        return send_file(api.files[index])
+        return send_file(path)
 
     @app.errorhandler(404)
     def page_fallback(error):

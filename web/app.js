@@ -9,7 +9,24 @@ function draw(card,t){const c=card.querySelector('canvas'),ctx=c.getContext('2d'
 function refreshTierCards(){[...tiersEl.children].forEach((card,i)=>{const t=state.tiers[i];card.querySelector('.zoom').value=t.zoom*100;card.querySelector('output').value=`${Math.round(t.zoom*100)}%`;draw(card,t)})}
 function renderTiers(){tiersEl.innerHTML='';state.tiers.forEach((t,i)=>{const card=template.content.firstElementChild.cloneNode(true);card.querySelector('.tier-name').textContent=`档位 ${i+1}`;card.querySelector('.tier-size').textContent=`${t.width} × ${t.height}`;const syncBox=card.querySelector('.tier-sync input');syncBox.checked=t.sync!==false;syncBox.onchange=()=>t.sync=syncBox.checked;for(const key of ['width','height','margin']){const input=card.querySelector('.'+key);input.value=t[key];input.oninput=()=>{t[key]=Math.max(key==='margin'?0:1,+input.value||0);card.querySelector('.tier-size').textContent=`${t.width} × ${t.height}`;draw(card,t)}}const zoom=card.querySelector('.zoom');zoom.value=t.zoom*100;zoom.oninput=()=>applyTransform(i,{zoom:+zoom.value/100});card.querySelector('.reset').onclick=()=>applyTransform(i,{zoom:1,offset_x:0,offset_y:0});card.querySelector('.remove').onclick=()=>{if(state.tiers.length===1)return status('至少保留一个输出档位',true);state.tiers.splice(i,1);renderTiers()};let drag=null;const canvas=card.querySelector('canvas');canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;const dx=(e.clientX-drag.x)*t.width/canvas.clientWidth,dy=(e.clientY-drag.y)*t.height/canvas.clientHeight;drag.x=e.clientX;drag.y=e.clientY;applyTransform(i,{offset_x:t.offset_x+dx,offset_y:t.offset_y+dy},false)};canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;refreshTierCards()};canvas.onwheel=e=>{e.preventDefault();applyTransform(i,{zoom:Math.max(.05,Math.min(4,t.zoom*(e.deltaY<0?1.08:1/1.08)))})};tiersEl.append(card);draw(card,t)})}
 function applyTransform(index,change,rebuild=false){const source=state.tiers[index],old={...source};Object.assign(source,change);if(state.sync&&source.sync!==false)state.tiers.forEach((t,i)=>{if(i===index||t.sync===false)return;if(change.zoom!=null)t.zoom=Math.max(.05,Math.min(4,t.zoom*(change.zoom/old.zoom)));if(change.offset_x!=null)t.offset_x+=(change.offset_x-old.offset_x)*t.width/source.width;if(change.offset_y!=null)t.offset_y+=(change.offset_y-old.offset_y)*t.height/source.height});if(rebuild)renderTiers();else refreshTierCards()}
-function renderFiles(){const el=$('#fileList');el.innerHTML='';$('#fileCount').textContent=state.files.length;if(!state.files.length)el.innerHTML='<div class="empty-list">尚未添加图片</div>';state.files.forEach((f,i)=>{const row=document.createElement('div');row.className='file-item '+(i===state.active?'active':'');row.innerHTML=`<strong title="${f.path}">${f.name}</strong><span>${f.width} × ${f.height}</span><button title="移除">×</button>`;row.onclick=()=>{state.active=i;renderFiles();renderTiers();status(`当前：${f.name} · ${f.width} × ${f.height}`)};row.querySelector('button').onclick=e=>{e.stopPropagation();state.files.splice(i,1);state.active=Math.min(state.active,state.files.length-1);renderFiles();renderTiers()};el.append(row)})}
+function renderFiles(){const el=$('#fileList');el.innerHTML='';$('#fileCount').textContent=state.files.length;if(!state.files.length)el.innerHTML='<div class="empty-list">尚未添加图片</div>';state.files.forEach((f,i)=>{const row=document.createElement('div');row.className='file-item '+(i===state.active?'active':'');row.innerHTML=`<strong title="${f.path}">${f.name}</strong><span>${f.width} × ${f.height}</span><button title="移除">×</button>`;row.onclick=()=>{state.active=i;renderFiles();renderTiers();status(`当前：${f.name} · ${f.width} × ${f.height}`)};const removeButton=row.querySelector('button');removeButton.onclick=e=>{e.stopPropagation();removeFile(f,removeButton)};el.append(row)})}
+async function removeFile(file, button) {
+  button.disabled = true;
+  try {
+    await pywebview.api.remove_file(file.index);
+  } catch {
+    button.disabled = false;
+    status('移除图片失败，请重试', true);
+    return;
+  }
+  const index = state.files.indexOf(file);
+  if (index < 0) return;
+  state.files.splice(index, 1);
+  if (index < state.active) state.active--;
+  state.active = Math.max(0, Math.min(state.active, state.files.length - 1));
+  renderFiles();
+  renderTiers();
+}
 function acceptItems(items){for(const item of items||[]){item.image=new Image();item.image.src=item.url;item.image.onload=()=>renderTiers();state.files.push(item)}renderFiles();renderTiers();status(items?.length?`已载入 ${state.files.length} 张图片`:'未选择图片')}
 async function chooseImages(){if(!window.pywebview)return status('桌面宿主尚未就绪',true);acceptItems(await pywebview.api.choose_images())}
 async function chooseFolder(){if(!window.pywebview)return status('桌面宿主尚未就绪',true);acceptItems(await pywebview.api.choose_folder())}
